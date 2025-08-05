@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>簡繁轉換工具</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f2f2f2;
+    }
+    textarea {
+      width: 100%;
+      height: 150px;
+      margin-top: 10px;
+      padding: 10px;
+      font-size: 16px;
+    }
+    button {
+      margin: 5px 10px 5px 0;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #wordCount {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    #extraStats {
+      margin-top: 5px;
+      font-size: 14px;
+    }
+    #toast {
+      visibility: hidden;
+      min-width: 200px;
+      background-color: #333;
+      color: #fff;
+      text-align: center;
+      border-radius: 5px;
+      padding: 10px;
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+    #toast.show {
+      visibility: visible;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>簡體 / 繁體 轉換工具</h2>
+
+  <label for="inputText">輸入內容：</label>
+  <textarea id="inputText" placeholder="請輸入文字..."></textarea>
+
+  <div>
+    <button onclick="toTraditional()">簡體 → 繁體</button>
+    <button onclick="toSimplified()">繁體 → 簡體</button>
+    <button onclick="copyText()">複製內容</button>
+    <button onclick="clearText()">清除內容</button>
+  </div>
+
+  <div id="wordCount">字數：0</div>
+  <div id="extraStats">
+    中文字數：0　|　中文標點符號數：0<br>
+    英文字數：0　|　英文標點符號數：0<br>
+    英文單詞數：0　|　字節單詞數：0
+  </div>
+
+  <div id="toast">已複製！</div>
+
+  <!-- 簡繁轉換用 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+
+  <script>
+    const inputText = document.getElementById("inputText");
+    const wordCount = document.getElementById("wordCount");
+    const extraStats = document.getElementById("extraStats");
+    const toast = document.getElementById("toast");
+
+    const converterS2T = OpenCC.Converter({ from: 'cn', to: 'tw' });
+    const converterT2S = OpenCC.Converter({ from: 'tw', to: 'cn' });
+
+    function toTraditional() {
+      const result = converterS2T(inputText.value);
+      inputText.value = result;
+      updateCount();
+    }
+
+    function toSimplified() {
+      const result = converterT2S(inputText.value);
+      inputText.value = result;
+      updateCount();
+    }
+
+    function copyText() {
+      navigator.clipboard.writeText(inputText.value).then(() => {
+        showToast("內容已複製！");
+      });
+    }
+
+    function clearText() {
+      inputText.value = "";
+      updateCount();
+    }
+
+    function updateCount() {
+      const text = inputText.value;
+      wordCount.innerText = "字數：" + text.length;
+
+      const chineseCharCount = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+      const chinesePunctCount = (text.match(/[\u3000-\u303F\uFF00-\uFFEF]/g) || []).length;
+
+      const englishCharCount = (text.match(/[a-zA-Z]/g) || []).length;
+      const englishPunctCount = (text.match(/[.,\/#!$%\^&\*;:{}=\-_`~()\"\'\[\]]/g) || []).length;
+
+      const englishWordCount = (text.match(/\b[a-zA-Z]+\b/g) || []).length;
+      const byteWordCount = (text.trim().match(/\S+/g) || []).length;
+
+      extraStats.innerHTML = `
+        中文字數：${chineseCharCount}　|　中文標點符號數：${chinesePunctCount}<br>
+        英文字數：${englishCharCount}　|　英文標點符號數：${englishPunctCount}<br>
+        英文單詞數：${englishWordCount}　|　字節單詞數：${byteWordCount}
+      `;
+    }
+
+    function showToast(message) {
+      toast.innerText = message;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2000);
+    }
+
+    inputText.addEventListener("input", updateCount);
+    updateCount(); // 初始化
+  </script>
+
+</body>
+</html>
+
+
